@@ -38,6 +38,8 @@ def transfer_artifacts(directory: Path, *, restore: bool, collection: str) -> No
     if source_dir.is_dir():
         target_dir.mkdir(parents=True, exist_ok=True)
         for source in source_dir.glob("*.rtf"):
+            if source.name.startswith("~$"):
+                continue
             shutil.copy2(source, target_dir / source.name)
         print(f"{'Restored' if restore else 'Exported'} {raw_docs}")
     chunks = root / "output/qdrant_chunks.json" if restore else directory / "artifacts/output/qdrant_chunks.json"
