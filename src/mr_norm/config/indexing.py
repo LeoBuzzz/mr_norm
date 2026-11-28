@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass
 
 
-DEFAULT_COLLECTION_NAME = "mr_norm_docs_bge_m3"
+DEFAULT_COLLECTION_NAME = "mr_norm_docs_bge_m3_rtf_v2_20261011"
 
 
 @dataclass(frozen=True)

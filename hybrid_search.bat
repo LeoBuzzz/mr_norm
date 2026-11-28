@@ -12,7 +12,7 @@ if "%QUERY%"=="" (
 )
 
 set "COLLECTION=%~2"
-if "%COLLECTION%"=="" set "COLLECTION=mr_norm_docs_bge_m3"
+if "%COLLECTION%"=="" set "COLLECTION=mr_norm_docs_bge_m3_rtf_v2_20261011"
 
 set "LIMIT=%~3"
 if "%LIMIT%"=="" set "LIMIT=5"

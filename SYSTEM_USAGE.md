@@ -29,13 +29,14 @@ python -m pytest tests/test_golden_quality_gates.py tests/test_runtime_tool_runn
 python -m mr_norm.apps.main build-chunks
 # build-chunks читает input/All_raw_docks/*.rtf напрямую, включая таблицы, без Word;
 # перед записью output/qdrant_chunks.json сохраняется как output/qdrant_chunks.bak
-python -m mr_norm.apps.main index-build --rebuild
+python -m mr_norm.apps.main index-build --resume
 python -m mr_norm.apps.main index-verify
 ```
 
 Новый формат чанков — `mr_chunks_v2`: пункт остаётся целым до 4000 токенов
-`cl100k`, а каждая логическая строка таблицы получает отдельный чанк. Полная
-пересборка коллекции обязательна, потому что идентификаторы v1 и v2 различаются.
+`cl100k`, а каждая логическая строка таблицы получает отдельный чанк. Для
+добавления документов в действующую коллекцию v2 используйте `--resume`;
+`--rebuild` нужен при смене формата или полной замене корпуса.
 Команда `ingest-rtf` сохранена только для задач, которым нужны старые
 `marked_docs`; в индексирующем контуре она больше не вызывается.
 
@@ -57,9 +58,10 @@ launcher автоматически проверяет системный Python
 ```
 
 Батник выставляет `RAG_EMBEDDING_DEVICE=cuda:0`, проверяет фактическую модель
-GPU и запускает индексацию только на RTX 4090. Коллекция индексации по умолчанию:
-`mr_norm_docs_bge_m3` (`MR_NORM_QDRANT_COLLECTION`). Боты используют отдельную
-новую коллекцию `mr_norm_docs_bge_m3_rtf_v2_20261011`.
+GPU и запускает индексацию только на RTX 4090. Коллекция индексации и поиска
+по умолчанию, включая ботов: `mr_norm_docs_bge_m3_rtf_v2_20261011`
+(`MR_NORM_QDRANT_COLLECTION`). Прежняя коллекция `mr_norm_docs_bge_m3`
+сохранена для старых сценариев.
 
 ### Реестр нормативных документов
 

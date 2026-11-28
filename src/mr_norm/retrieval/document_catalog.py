@@ -533,7 +533,7 @@ def build_catalog_from_chunks(chunks_path: Path) -> DocumentCatalog:
             continue
         if doc_id in by_doc_id:
             continue
-        registry_key = str(payload.get("registry_key") or "").strip()
+        registry_key = str(payload.get("registry_key") or (doc_id if not doc_id.startswith("doc_") else "")).strip()
         order_numbers = _collect_entry_order_numbers(doc_name, registry_key)
         by_doc_id[doc_id] = DocumentCatalogEntry(
             catalog_id=doc_id,

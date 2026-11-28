@@ -17,6 +17,8 @@ ARTIFACTS = (
     Path("output/qdrant_chunks.json"),
     Path("output/document_catalog.json"),
     Path("tmp/knowledge_catalog_mapping.json"),
+    Path("src/mr_norm/config/knowledge/document_knowledge_index.json"),
+    Path("src/mr_norm/data/normative_documents_registry.json"),
 )
 
 
@@ -24,10 +26,6 @@ def transfer_artifacts(directory: Path, *, restore: bool, collection: str) -> No
     root = Path(__file__).resolve().parents[1]
     for relative in ARTIFACTS:
         source = directory / "artifacts" / relative if restore else root / relative
-        if not restore and relative == Path("output/qdrant_chunks.json") and "rtf_v2" in collection:
-            v2_chunks = root / "output/new_pipeline_20261011/qdrant_chunks.json"
-            if v2_chunks.is_file():
-                source = v2_chunks
         if not restore and relative == Path("output/document_catalog.json") and "rtf_v2" in collection:
             continue
         target = root / relative if restore else directory / "artifacts" / relative
@@ -35,6 +33,14 @@ def transfer_artifacts(directory: Path, *, restore: bool, collection: str) -> No
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
             print(f"{'Restored' if restore else 'Exported'} {relative}")
+    raw_docs = Path("input/All_raw_docks")
+    source_dir = directory / "artifacts" / raw_docs if restore else root / raw_docs
+    target_dir = root / raw_docs if restore else directory / "artifacts" / raw_docs
+    if source_dir.is_dir():
+        target_dir.mkdir(parents=True, exist_ok=True)
+        for source in source_dir.glob("*.rtf"):
+            shutil.copy2(source, target_dir / source.name)
+        print(f"{'Restored' if restore else 'Exported'} {raw_docs}")
     chunks = root / "output/qdrant_chunks.json" if restore else directory / "artifacts/output/qdrant_chunks.json"
     if chunks.is_file():
         from mr_norm.retrieval.document_catalog import build_catalog_from_chunks, save_catalog_snapshot
@@ -59,7 +65,9 @@ def _model_json(value):
     return value.model_dump(mode="json") if hasattr(value, "model_dump") else value.dict()
 
 
-def export_collection(directory: Path, collection: str) -> None:
+def export_collection(directory: Path, collection: str, model_dir: Path | None = None) -> None:
+    if model_dir is not None and not (model_dir / "model.safetensors").is_file():
+        raise FileNotFoundError(f"Embedding model not found: {model_dir}")
     directory.mkdir(parents=True, exist_ok=True)
     metadata_path = directory / "collection.json"
     points_path = directory / "points.jsonl"
@@ -89,7 +97,7 @@ def export_collection(directory: Path, collection: str) -> None:
             while True:
                 points, offset = qdrant.scroll(
                     collection_name=collection,
-                    limit=128,
+                    limit=64,
                     offset=offset,
                     with_payload=True,
                     with_vectors=True,
@@ -108,6 +116,9 @@ def export_collection(directory: Path, collection: str) -> None:
     finally:
         temp_points.unlink(missing_ok=True)
     transfer_artifacts(directory, restore=False, collection=collection)
+    if model_dir is not None:
+        shutil.copytree(model_dir, directory / "USER-bge-m3")
+        print("Exported USER-bge-m3")
     print(f"Exported {written} points from {collection} to {directory}")
 
 
@@ -135,7 +146,7 @@ def import_collection(directory: Path, rebuild: bool) -> None:
         for line in source:
             item = json.loads(line)
             batch.append(models.PointStruct(id=item["id"], vector=item["vector"], payload=item.get("payload")))
-            if len(batch) >= 128:
+            if len(batch) >= 64:
                 qdrant.upsert(collection_name=collection, points=batch, wait=True)
                 count += len(batch)
                 batch.clear()
@@ -166,12 +177,13 @@ def main() -> None:
     export = subparsers.add_parser("export")
     export.add_argument("--directory", type=Path, required=True)
     export.add_argument("--collection", default=os.getenv("MR_NORM_QDRANT_COLLECTION", "mr_norm_docs_bge_m3_rtf_v2_20261011"))
+    export.add_argument("--model-dir", type=Path, default=None)
     imp = subparsers.add_parser("import")
     imp.add_argument("--directory", type=Path, required=True)
     imp.add_argument("--rebuild", action="store_true")
     args = parser.parse_args()
     if args.command == "export":
-        export_collection(args.directory, args.collection)
+        export_collection(args.directory, args.collection, args.model_dir)
     else:
         import_collection(args.directory, args.rebuild)
 

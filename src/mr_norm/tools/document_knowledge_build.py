@@ -107,7 +107,7 @@ def build_opening_record(doc_id: str, items: list[dict[str, Any]]) -> dict[str, 
     sorted_items = sorted(items, key=_chunk_sort_key)
     first_payload = (sorted_items[0].get("payload") or {}) if sorted_items else {}
     doc_name = str(first_payload.get("doc_name") or "").strip()
-    registry_key = str(first_payload.get("registry_key") or "").strip()
+    registry_key = str(first_payload.get("registry_key") or (doc_id if not doc_id.startswith("doc_") else "")).strip()
     kind = document_kind(doc_name) if doc_name else "other"
     limit = opening_record_limit(doc_name) if doc_name else OPENING_RECORDS_BY_KIND["other"]
     chosen = sorted_items[:limit]

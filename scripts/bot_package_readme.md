@@ -14,16 +14,19 @@ Windows, Python 3.12, Docker Desktop и доступ к приватному р�
 
    ```powershell
    cd C:\PY\PythonProject\mr_norm
-   .\venv312\Scripts\python.exe scripts\bot_db_transfer.py export --directory C:\mr_norm_bot_transfer
+   .\venv312\Scripts\python.exe scripts\bot_db_transfer.py export `
+     --directory C:\mr_norm_bot_transfer `
+     --model-dir C:\PY\PythonProject\mr_norm_bot\transfer\USER-bge-m3
    ```
 
-   Скрипт выгружает точки и векторы Qdrant, чанки v2, каталог документов и
-   дополнительную таблицу соответствий, если она есть. Повторный экспорт нужно
+   Скрипт выгружает точки и векторы Qdrant, актуальные чанки v2, каталог,
+   исходные RTF и локальную модель эмбеддингов. Повторный экспорт нужно
    делать в другую пустую папку. Для первоначального переноса пакет уже
    подготовлен в `C:\PY\PythonProject\mr_norm_bot\transfer`.
 
 3. Скопируйте папку экспорта на целевую машину под именем `transfer` в корень
-   `mr_norm_bot`. Отдельно и безопасным способом скопируйте файлы `keys`,
+   `mr_norm_bot`. Проверьте наличие `transfer\USER-bge-m3\model.safetensors`.
+   Отдельно и безопасным способом скопируйте файлы `keys`,
    `VK_token.txt` и `bot_token.txt` из корня исходного проекта.
 4. Перед запуском ботов на целевой машине остановите их на исходной: одни и те
    же токены не должны использоваться двумя экземплярами одновременно.
