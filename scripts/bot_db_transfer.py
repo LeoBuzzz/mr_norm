@@ -16,7 +16,6 @@ from pathlib import Path
 ARTIFACTS = (
     Path("output/qdrant_chunks.json"),
     Path("output/document_catalog.json"),
-    Path("tmp/knowledge_catalog_mapping.json"),
     Path("src/mr_norm/config/knowledge/document_knowledge_index.json"),
     Path("src/mr_norm/data/normative_documents_registry.json"),
 )
