@@ -702,6 +702,8 @@ def _preferred_registry_prefixes(query_norm: str) -> tuple[str, ...]:
         return ("pprf_",)
     if "приказ" in query_norm or re.search(r"\bпр\b", query_norm):
         return ("pr_",)
+    if "распоряжен" in query_norm:
+        return ("ras_",)
     return ()
 
 
@@ -744,11 +746,19 @@ def resolve_by_order_number_hint(
         elif not typed and len(unique) == 1:
             pass
         elif len(typed) > 1:
-            return None
+            unique = typed
         elif not typed:
             # Type marker present but only another act family has this number — still unique overall.
             if len(unique) != 1:
                 return None
+
+    if len(unique) > 1 and len(numbers) == 1:
+        primary = [
+            entry for entry in unique
+            if numbers[0] in extract_order_numbers_from_registry_key(entry.registry_key)
+        ]
+        if len(primary) == 1:
+            unique = primary
 
     if len(unique) == 1:
         entry = unique[0]

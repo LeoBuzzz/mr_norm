@@ -75,6 +75,30 @@ def test_router2_format_includes_citation() -> None:
     assert "п. 7 — Правила" in formatted
 
 
+@pytest.mark.parametrize("greeting", ["Привет! 👋", "Здравствуйте", "Добрый день."])
+def test_greeting_returns_welcome_without_search(greeting: str) -> None:
+    bot = _bot()
+    bot._process_dialog = AsyncMock()
+    message = _message(greeting)
+
+    asyncio.run(bot._dispatch(message))
+
+    bot._process_dialog.assert_not_awaited()
+    reply = bot.bot.reply_to.await_args.args[1]
+    assert "электроэнергетических НПА" in reply
+    assert "каждый вопрос целиком" in reply
+
+
+def test_question_with_greeting_still_runs_search() -> None:
+    bot = _bot()
+    bot._process_dialog = AsyncMock()
+    message = _message("Привет! Что сказано в пункте 5?")
+
+    asyncio.run(bot._dispatch(message))
+
+    bot._process_dialog.assert_awaited_once_with(message, message.text)
+
+
 def test_plain_question_runs_router2_and_records_dialog() -> None:
     bot = _bot()
     bot._run_router2 = AsyncMock(return_value=_result("готово"))

@@ -41,6 +41,20 @@ logger = logging.getLogger(__name__)
 
 TELEGRAM_MESSAGE_LIMIT = 4096
 DEFAULT_TELEGRAM_PROXY = "http://127.0.0.1:3066"
+GREETINGS = {
+    "привет",
+    "здравствуйте",
+    "здравствуй",
+    "добрый день",
+    "доброе утро",
+    "добрый вечер",
+    "приветствую",
+}
+
+
+def _is_greeting(text: str) -> bool:
+    normalized = " ".join(text.casefold().strip(" \t\r\n.!?…👋🙂😊").split())
+    return normalized in GREETINGS
 
 
 def _env_models(name: str, defaults: tuple[str, ...]) -> tuple[str, ...]:
@@ -158,7 +172,7 @@ class MRNormTelegramBot:
         command = parts[0].split("@", 1)[0].lower()
         rest = parts[1].strip() if len(parts) > 1 else ""
         try:
-            if command in {"/start", "/help"}:
+            if command in {"/start", "/help"} or _is_greeting(raw):
                 await self._welcome(message)
             elif command == "/status":
                 await self._status(message)
@@ -183,15 +197,13 @@ class MRNormTelegramBot:
     async def _welcome(self, message: Any) -> None:
         await self.bot.reply_to(
             message,
-            "MR Norm — поиск по нормативным документам 📚⚡\n\n"
-            "Напишите вопрос обычным сообщением. Поиск выполняет Router2 по базе Qdrant, "
-            "а ответ формируется по найденным фрагментам.\n\n"
-            "Команды:\n"
-            "• /search <вопрос> — задать вопрос\n"
-            "• /new — начать новый диалог\n"
-            "• /status — состояние системы\n"
-            "• /help — эта справка\n\n"
-            "Чтобы продолжить предыдущий вопрос, начните сообщение с точки: .а какой срок?",
+            "Привет! 👋 Я MR Norm.\n\n"
+            "⚡ Отвечу на произвольные вопросы на основе электроэнергетических НПА "
+            "со ссылками на источники.\n"
+            "📝 Формулируйте каждый вопрос целиком: новое сообщение не дополняет предыдущий запрос.\n"
+            "📄 Можно указать номер документа и пункт, например: "
+            "«Что сказано в пункте 5 ГОСТ …?»\n\n"
+            "Просто отправьте вопрос текстом 🙂",
         )
 
     async def _status(self, message: Any) -> None:

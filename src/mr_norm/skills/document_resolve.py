@@ -420,6 +420,10 @@ def resolve_document(
             warnings=("document_resolve:catalog_gap",),
         )
 
+    order_result = _resolve_from_order_hint(text, catalog)
+    if order_result is not None:
+        return order_result
+
     partial_result = _resolve_from_partial_order(text, catalog)
     if partial_result is not None:
         return partial_result

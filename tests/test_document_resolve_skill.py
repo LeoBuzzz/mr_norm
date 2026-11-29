@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from mr_norm.config.indexing import IndexingConfig
-from mr_norm.retrieval.document_catalog import load_catalog_snapshot
+from mr_norm.retrieval.document_catalog import DocumentCatalog, DocumentCatalogEntry, load_catalog_snapshot
 from mr_norm.skills.document_resolve import (
     DocumentResolveResult,
     resolve_document,
@@ -61,6 +61,44 @@ def test_resolve_document_finds_doc_by_order_number() -> None:
     assert result.doc_id == "doc_796"
     assert result.status == "exact"
     assert result.mention_kind == "order_number"
+
+
+def test_order_number_prefers_own_number_over_number_mentioned_in_title() -> None:
+    catalog = DocumentCatalog(entries=[
+        DocumentCatalogEntry(
+            catalog_id="pr_82_17022023",
+            registry_key="pr_82_17022023",
+            doc_name="Об утверждении Порядка раскрытия цифровых информационных моделей",
+            order_numbers=("82",),
+        ),
+        DocumentCatalogEntry(
+            catalog_id="pr_1429_31102025",
+            registry_key="pr_1429_31102025",
+            doc_name="О внесении изменений в приказ от 17 февраля 2023 года № 82",
+            order_numbers=("1429", "82"),
+        ),
+    ])
+
+    result = resolve_document("Приказ № 82", catalog=catalog)
+
+    assert result.found is True
+    assert result.doc_id == "pr_82_17022023"
+
+
+def test_resolve_document_finds_disposition_by_number() -> None:
+    catalog = DocumentCatalog(entries=[
+        DocumentCatalogEntry(
+            catalog_id="ras_4153_30122024",
+            registry_key="ras_4153_30122024",
+            doc_name="О Генеральной схеме размещения объектов электроэнергетики",
+            order_numbers=("4153",),
+        ),
+    ])
+
+    result = resolve_document("Распоряжение № 4153-р", catalog=catalog)
+
+    assert result.found is True
+    assert result.doc_id == "ras_4153_30122024"
 
 
 def test_resolve_document_finds_doc_from_embedded_title_phrase() -> None:
